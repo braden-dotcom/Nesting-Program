@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatInches, parseInches } from '../../core/length';
 import { FAMILY_NAMES } from '../../core/shapes';
-import type { Settings } from '../../core/types';
+import type { Look, Settings } from '../../core/types';
+import { readLogo } from './logo';
 import { EditText, Field } from './ui';
+
+const COLORS: { key: 'accent' | 'side' | 'bars'; label: string; built: string; choices: string[] }[] = [
+  { key: 'accent', label: 'Buttons and highlights', built: '#9c3a26', choices: ['#1c6f96', '#c9410f', '#2e7d4f', '#6d4bb0'] },
+  { key: 'side', label: 'Side bar', built: '#20262b', choices: ['#000000', '#123a52', '#1f3d2d', '#e9ebea'] },
+  { key: 'bars', label: 'Steel bars', built: '#4d626f', choices: ['#1c6f96', '#9c4a1f', '#3f6b52', '#f4a81d'] },
+];
 
 export function SettingsPage(props: {
   settings: Settings;
@@ -13,6 +20,20 @@ export function SettingsPage(props: {
   const { settings: s, onSave } = props;
   const [folder, setFolder] = useState('');
   useEffect(() => void window.api.dataFolder().then(setFolder, props.fail), [props.fail]);
+  const file = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const look = (part: Partial<Look>): void => onSave({ ...s, look: { ...s.look, ...part } });
+  const pickLogo = async (f: File): Promise<void> => {
+    setReading(true);
+    try {
+      onSave({ ...s, logo: await readLogo(f) });
+      props.tell('Logo saved on this computer.');
+    } catch (e) {
+      props.fail(e);
+    } finally {
+      setReading(false);
+    }
+  };
   const inches = (t: string): number | null => (t.trim() === '' || t.trim() === '0' ? 0 : parseInches(t));
   const valid = (t: string): boolean => {
     const n = inches(t);
@@ -23,6 +44,52 @@ export function SettingsPage(props: {
     <div className="page">
       <header className="top"><h1>Settings</h1></header>
       <div className="scroll settings">
+        <section>
+          <h2>Logo</h2>
+          <p>Shown in the app and at the top of the Short List and Cut List. It is saved only on this computer.</p>
+          <div className="logo-box">{s.logo ? <img src={s.logo} alt="Your logo" /> : 'No logo'}</div>
+          <div className="row">
+            <button disabled={reading} onClick={() => file.current?.click()}>{reading ? 'Reading' : 'Choose image or PDF'}</button>
+            {s.logo && <button className="quiet" onClick={() => onSave({ ...s, logo: null })}>Remove logo</button>}
+          </div>
+          <input
+            ref={file} type="file" hidden aria-label="Logo file" accept=".png,.jpg,.jpeg,.webp,.bmp,.gif,.svg,.pdf"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void pickLogo(f);
+            }}
+          />
+        </section>
+        <section>
+          <h2>Appearance</h2>
+          <Field label="Mode">
+            <select value={s.look.theme} onChange={(e) => look({ theme: e.target.value as Look['theme'] })}>
+              <option value="system">Same as Windows</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </Field>
+          {COLORS.map((c) => (
+            <div className="field" role="group" aria-label={c.label} key={c.key}>
+              <span>{c.label}</span>
+              <div className="colors">
+                {[c.built, ...c.choices].map((v) => {
+                  const value = v === c.built ? null : v;
+                  return (
+                    <button
+                      key={v} className={`swatch ${s.look[c.key] === value ? 'on' : ''}`} style={{ '--c': v } as React.CSSProperties}
+                      aria-label={value ?? 'Standard color'} aria-pressed={s.look[c.key] === value} title={value ?? 'Standard color'}
+                      onClick={() => look({ [c.key]: value })}
+                    />
+                  );
+                })}
+                <ColorPicker label={`Custom color: ${c.label}`} value={s.look[c.key] ?? c.built} onPick={(v) => look({ [c.key]: v })} />
+              </div>
+            </div>
+          ))}
+          <p>These change the app only. The printed lists stay black and white, apart from your logo.</p>
+        </section>
         <section>
           <h2>Lists</h2>
           <Field label="Company name on the lists">
@@ -104,4 +171,19 @@ export function SettingsPage(props: {
       </div>
     </div>
   );
+}
+
+/** Saves once the picker closes, because dragging in it sends a change for every shade passed. */
+function ColorPicker(props: { label: string; value: string; onPick: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const pick = useRef(props.onPick);
+  pick.current = props.onPick;
+  useEffect(() => {
+    const el = ref.current!;
+    const done = (): void => pick.current(el.value);
+    el.addEventListener('change', done);
+    return () => el.removeEventListener('change', done);
+  }, []);
+  useEffect(() => void (ref.current!.value = props.value), [props.value]);
+  return <input ref={ref} type="color" aria-label={props.label} title={props.label} defaultValue={props.value} />;
 }

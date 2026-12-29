@@ -1,6 +1,8 @@
 import type { Settings } from './types';
 
 export const DEFAULT_SETTINGS: Settings = {
+  look: { theme: 'system', accent: null, side: null, bars: null },
+  logo: null,
   company: 'WOI Steel',
   stockFeet: {
     W: [20, 25, 30, 35, 40, 45, 50, 55, 60, 65],

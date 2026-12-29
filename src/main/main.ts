@@ -58,7 +58,10 @@ function handlers(store: Store): void {
   on('save-job', (job: Job) => store.save(job));
   on('delete-job', (id: string) => store.remove(id));
   on('settings', () => store.settings());
-  on('save-settings', (s: Settings) => store.saveSettings(s));
+  on('save-settings', async (s: Settings) => {
+    await store.saveSettings(s);
+    nativeTheme.themeSource = s.look.theme;
+  });
   on('data-folder', () => store.folder());
   on('open-data-folder', async () => {
     const dir = await store.folder();
@@ -113,7 +116,7 @@ if (!app.requestSingleInstanceLock()) {
     if (win?.isMinimized()) win.restore();
     win?.focus();
   });
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, done) => done(false));
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([
@@ -121,7 +124,10 @@ if (!app.requestSingleInstanceLock()) {
         { label: 'View', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { role: 'togglefullscreen' }] },
       ]),
     );
-    handlers(new Store(app.getPath('userData')));
+    const store = new Store(app.getPath('userData'));
+    handlers(store);
+    // Set before the window opens so it never flashes the wrong theme.
+    nativeTheme.themeSource = await store.settings().then((s) => s.look.theme, () => 'system' as const);
     createWindow();
     win!.setMenuBarVisibility(false);
     void updates.check();

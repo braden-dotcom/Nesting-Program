@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PickedFile, UpdateState } from '../../core/api';
+import { lookVars } from '../../core/colors';
 import { parseKss } from '../../core/kss';
 import type { Batch, Job, JobSummary, Settings } from '../../core/types';
 import { JobPage } from './JobPage';
@@ -69,6 +70,25 @@ export function App() {
     return window.api.onUpdateState(setUpdate);
   }, [fail, flush, refresh]);
 
+  // Puts the chosen colours on the page.
+  useEffect(() => {
+    if (!settings) return;
+    const vars = Object.entries(lookVars(settings.look));
+    const root = document.documentElement.style;
+    root.colorScheme = settings.look.theme === 'system' ? 'light dark' : settings.look.theme;
+    for (const [k, v] of vars) root.setProperty(k, v);
+    return () => vars.forEach(([k]) => root.removeProperty(k));
+  }, [settings]);
+
+  // Shown at once and saved in order. A failed save puts back what is on disk.
+  const saveSettings = (s: Settings): void => {
+    setSettings(s);
+    window.api.saveSettings(s).catch((e) => {
+      fail(e);
+      void window.api.getSettings().then(setSettings, fail);
+    });
+  };
+
   useEffect(() => {
     if (!notice || notice.bad) return;
     const t = setTimeout(() => setNotice(null), 5000);
@@ -133,10 +153,14 @@ export function App() {
   return (
     <div className="shell">
       <nav className="side">
-        <div className="brand">
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M4 5h24v5H19v12h9v5H4v-5h9V10H4z" />
-          </svg>
+        <div className={`brand ${settings.logo ? 'own' : ''}`}>
+          {settings.logo ? (
+            <img src={settings.logo} alt={settings.company} />
+          ) : (
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M4 5h24v5H19v12h9v5H4v-5h9V10H4z" />
+            </svg>
+          )}
           <b>Nesting Program</b>
         </div>
         <button className={page === 'jobs' ? 'on' : ''} onClick={() => void go('jobs')}>Jobs</button>
@@ -152,7 +176,7 @@ export function App() {
         ) : page === 'settings' ? (
           <SettingsPage
             settings={settings} fail={fail} tell={tell}
-            onSave={(s) => window.api.saveSettings(s).then(() => setSettings(s), fail)}
+            onSave={saveSettings}
           />
         ) : (
           <JobsPage

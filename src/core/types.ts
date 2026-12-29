@@ -115,7 +115,18 @@ export interface JobSummary {
   batches: number;
 }
 
+/** How the app looks. A null colour means the built-in one. */
+export interface Look {
+  theme: 'system' | 'light' | 'dark';
+  accent: string | null;
+  side: string | null;
+  bars: string | null;
+}
+
 export interface Settings {
+  look: Look;
+  /** The user's own logo as a PNG data URL. It lives only in their settings file. */
+  logo: string | null;
   company: string;
   /** Default stock lengths in feet, by profile family. */
   stockFeet: Record<string, number[]>;

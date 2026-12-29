@@ -16,6 +16,8 @@ The app checks for a new version each time it opens and asks before installing i
 4. **Nesting**: set stock lengths and nest. Enter a quantity for steel you already have and it is used first.
 5. **Short List PDF** and **Cut List PDF** print in the layout the shop already uses. **Order** lists the bars to buy.
 
+**Settings** has your logo (an image or a PDF), light or dark mode, and the app's colors. The logo is printed on both lists and is saved only on your computer.
+
 Jobs are stored as one file each in the folder shown in Settings.
 
 ## Develop
@@ -31,7 +33,7 @@ npm run typecheck
 - `src/main`: window, saved files, exports, updates.
 - `src/renderer`: the interface.
 
-Never commit real job files. `.gitignore` blocks KSS and PDF files.
+Never commit real job files or a company logo. `.gitignore` blocks KSS and PDF files.
 
 ## Release
 

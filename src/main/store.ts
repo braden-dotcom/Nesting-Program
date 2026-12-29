@@ -40,7 +40,11 @@ export class Store {
 
   async settings(): Promise<Settings> {
     const saved = (await this.config()).settings ?? {};
-    return { ...DEFAULT_SETTINGS, ...saved, stockFeet: { ...DEFAULT_SETTINGS.stockFeet, ...saved.stockFeet } };
+    return {
+      ...DEFAULT_SETTINGS, ...saved,
+      stockFeet: { ...DEFAULT_SETTINGS.stockFeet, ...saved.stockFeet },
+      look: { ...DEFAULT_SETTINGS.look, ...saved.look },
+    };
   }
 
   saveSettings(settings: Settings): Promise<void> {

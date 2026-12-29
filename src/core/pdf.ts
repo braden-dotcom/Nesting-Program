@@ -7,9 +7,11 @@ export interface Fonts {
 }
 
 const LEFT = 21.6;
+/** The logo sits in the blank corner above JOB NUMBER, so no text moves to make room for it. */
+const LOGO = { top: 17, box: [150, 36] as [number, number] };
 
 /** Draws a report on letter pages. Every character is placed on the grid so columns line up in any font. */
-export function renderPdf(report: Report, fonts: Fonts, info: { title: string; author: string }): Promise<Buffer> {
+export function renderPdf(report: Report, fonts: Fonts, info: { title: string; author: string; logo?: string }): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'LETTER', margin: 0, autoFirstPage: false,
@@ -25,8 +27,11 @@ export function renderPdf(report: Report, fonts: Fonts, info: { title: string; a
     const y = (row: number): number => report.top + 12 * row;
     // The short list sits its text a little below the rule line, as the original did.
     const drop = report.columns < 100 ? 1.92 : 0;
+    // @types/pdfkit leaves out openImage, which embeds the picture once for all pages.
+    const logo = info.logo ? (doc as unknown as { openImage(src: string): string }).openImage(info.logo) : null;
     for (const page of report.pages) {
       doc.addPage();
+      if (logo) doc.image(logo, LEFT, LOGO.top, { fit: LOGO.box, valign: 'center' });
       for (const t of page.texts) {
         doc.font(t.bold ? 'bold' : 'regular').fontSize(report.fontSize);
         const advance = doc.widthOfString('0');

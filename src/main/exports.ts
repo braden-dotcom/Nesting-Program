@@ -39,5 +39,6 @@ export async function makeExport(job: Job, batchId: string, kind: ExportKind, se
   return renderPdf(report, await listFonts(), {
     title: `${job.number} ${job.name} ${report.title}`.trim(),
     author: settings.company,
+    logo: settings.logo ?? undefined,
   });
 }
