@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+*.log
+# Real job data must never be committed
+*.kss
+*.KSS
+*.pdf
+/local/
+!test/fixtures/sample.kss
